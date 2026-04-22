@@ -27,6 +27,7 @@
     "@vitejs/plugin-vue": "^5.0.5",
     "autoprefixer": "^10.5.0",
     "postcss": "^8.5.10",
+    "serve": "^14.2.6",
     "tailwindcss": "^4.2.4",
     "vite": "^5.3.1"
   }

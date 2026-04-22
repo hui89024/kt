@@ -49,55 +49,36 @@ if [ "$app_env" = "production" ] || [ "$app_env" = "prod" ] || [ -z "$app_env" ]
         echo "✅ 前端构建产物已存在"
     fi
 
-    # 启动后端服务
+    # 启动后端服务（同时提供前端静态文件）
     echo ""
-    echo "🔧 启动后端服务 (端口 3000)..."
+    echo "🔧 启动服务 (端口 3000)..."
+    echo "   - 前端页面: http://localhost:3000"
+    echo "   - API 接口: http://localhost:3000/api"
     cd "$BACKEND_DIR"
     node src/app.js > /tmp/backend.log 2>&1 &
     BACKEND_PID=$!
-    sleep 2
+    sleep 3
 
     # 检查后端是否启动成功
     if ps -p $BACKEND_PID > /dev/null; then
-        echo "✅ 后端服务启动成功 (PID: $BACKEND_PID)"
+        echo "✅ 服务启动成功 (PID: $BACKEND_PID)"
     else
-        echo "❌ 后端服务启动失败"
+        echo "❌ 服务启动失败"
         cat /tmp/backend.log
         exit 1
     fi
 
-    # 启动前端静态服务
-    echo ""
-    echo "🌐 启动前端静态服务 (端口 3001)..."
-    cd "$FRONTEND_DIR"
-    npx serve dist -l 3001 -s > /tmp/frontend.log 2>&1 &
-    FRONTEND_PID=$!
-    sleep 2
-
-    # 检查前端是否启动成功
-    if ps -p $FRONTEND_PID > /dev/null; then
-        echo "✅ 前端服务启动成功 (PID: $FRONTEND_PID)"
-    else
-        echo "❌ 前端服务启动失败"
-        cat /tmp/frontend.log
-        exit 1
-    fi
-
     echo ""
     echo "========================================"
-    echo "✅ 所有服务已启动成功！"
-    echo "   - 后端 API: http://localhost:3000"
-    echo "   - 前端页面: http://localhost:3001"
+    echo "✅ 服务已启动成功！"
+    echo "   - 访问地址: http://localhost:3000"
+    echo "   - API 接口: http://localhost:3000/api"
     echo "========================================"
-    echo ""
-    echo "日志位置:"
-    echo "   - 后端日志: /tmp/backend.log"
-    echo "   - 前端日志: /tmp/frontend.log"
 
     # 处理信号，优雅关闭
     cleanup() {
         echo "正在关闭服务..."
-        kill $BACKEND_PID $FRONTEND_PID 2>/dev/null
+        kill $BACKEND_PID 2>/dev/null
         exit 0
     }
     trap cleanup SIGTERM SIGINT

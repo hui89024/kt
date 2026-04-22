@@ -10,38 +10,12 @@ FRONTEND_DIR="$SCRIPT_DIR"
 # 课堂点名系统启动脚本
 # ============================================
 
-# 开发环境
-dev_commands() {
-    echo "🔧 开发环境模式..."
-
-    # 安装前端依赖
-    echo "安装前端依赖..."
-    cd "$FRONTEND_DIR" && npm install
-
-    # 安装后端依赖
-    echo "安装后端依赖..."
-    cd "$BACKEND_DIR" && npm install
-
-    # 启动后端
-    echo "启动后端服务..."
-    cd "$BACKEND_DIR" && npm run dev &
-    BACKEND_PID=$!
-
-    # 启动前端
-    echo "启动前端服务..."
-    cd "$FRONTEND_DIR" && npm run dev &
-    FRONTEND_PID=$!
-
-    # 等待进程
-    wait
-}
-
 # 生产环境
 prod_commands() {
     echo "🚀 生产环境模式..."
 
     # 检查前端构建产物
-    if [ ! -d "$FRONTEND_DIR/dist" ] || [ ! -f "$FRONTEND_DIR/dist/index.html" ]; then
+    if [ ! -f "$FRONTEND_DIR/dist/index.html" ]; then
         echo "⚠️ 前端构建产物不存在，正在构建..."
         cd "$FRONTEND_DIR" && npm install && npm run build
     else
@@ -62,7 +36,8 @@ prod_commands() {
 
     # 使用静态文件服务器提供前端构建产物
     echo "启动前端静态服务 (端口 3001)..."
-    cd "$FRONTEND_DIR" && npx serve -s dist -l 3001 &
+    cd "$FRONTEND_DIR"
+    npx serve dist -l 3001 -s &
     FRONTEND_PID=$!
 
     # 处理信号，优雅关闭
@@ -82,6 +57,29 @@ prod_commands() {
     wait
 }
 
+# 开发环境
+dev_commands() {
+    echo "🔧 开发环境模式..."
+
+    # 安装依赖
+    echo "安装前端依赖..."
+    cd "$FRONTEND_DIR" && npm install
+    echo "安装后端依赖..."
+    cd "$BACKEND_DIR" && npm install
+
+    # 启动后端
+    echo "启动后端服务..."
+    cd "$BACKEND_DIR" && npm run dev &
+    BACKEND_PID=$!
+
+    # 启动前端
+    echo "启动前端服务..."
+    cd "$FRONTEND_DIR" && npm run dev &
+    FRONTEND_PID=$!
+
+    wait
+}
+
 # 根据环境选择启动方式
 case "$app_env" in
     development|dev)
@@ -98,7 +96,6 @@ case "$app_env" in
         ;;
     *)
         echo "用法: $0 [development|production]"
-        echo "  默认: production"
         exit 1
         ;;
 esac

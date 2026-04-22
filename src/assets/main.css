@@ -1,0 +1,419 @@
+@import "tailwindcss";
+
+/* 暗色模式变量 */
+:root {
+  --color-primary-50: #EEF2FF;
+  --color-primary-100: #E0E7FF;
+  --color-primary-200: #C7D2FE;
+  --color-primary-300: #A5B4FC;
+  --color-primary-400: #818CF8;
+  --color-primary-500: #6366F1;
+  --color-primary-600: #4F46E5;
+  --color-primary-700: #4338CA;
+  --color-primary-800: #3730A3;
+  --color-primary-900: #312E81;
+  --color-present: #10B981;
+  --color-present-light: #D1FAE5;
+  --color-absent: #EF4444;
+  --color-absent-light: #FEE2E2;
+  --color-late: #F59E0B;
+  --color-late-light: #FEF3C7;
+  --color-leave: #3B82F6;
+  --color-leave-light: #DBEAFE;
+}
+
+.dark {
+  --bg-primary: #0F172A;
+  --bg-card: #1E293B;
+  --bg-elevated: #334155;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --border-color: #334155;
+}
+
+body {
+  background-color: #F9FAFB;
+  color: #111827;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.dark body {
+  background-color: #0F172A;
+  color: #F8FAFC;
+}
+
+/* iOS 禁止自动缩放 */
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input[type="email"],
+textarea,
+select {
+  font-size: 16px !important;
+  -webkit-appearance: none;
+}
+
+/* iOS 按钮美化 */
+button {
+  -webkit-appearance: none;
+  border-radius: 12px;
+}
+
+/* 滚动条美化 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D1D5DB;
+  border-radius: 3px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #475569;
+}
+
+/* ========== 组件样式 ========== */
+
+/* 主按钮 */
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  padding-left: 24px;
+  padding-right: 24px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 16px;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+
+.btn:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #6366F1;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.btn-primary {
+  background-color: #4F46E5;
+  color: white;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: #4338CA;
+  transform: translateY(-1px);
+}
+
+.btn-success {
+  background-color: #10B981;
+  color: white;
+}
+
+.btn-success:hover:not(:disabled) {
+  background-color: #059669;
+}
+
+.btn-danger {
+  background-color: #EF4444;
+  color: white;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background-color: #DC2626;
+}
+
+.btn-warning {
+  background-color: #F59E0B;
+  color: white;
+}
+
+.btn-warning:hover:not(:disabled) {
+  background-color: #D97706;
+}
+
+.btn-secondary {
+  background-color: #F3F4F6;
+  color: #374151;
+}
+
+.dark .btn-secondary {
+  background-color: #334155;
+  color: #E2E8F0;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background-color: #E5E7EB;
+}
+
+/* 出勤状态按钮 */
+.attendance-btn {
+  flex: 1;
+  height: 64px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: all 0.15s;
+  cursor: pointer;
+  color: white;
+  font-weight: 500;
+}
+
+.attendance-btn:active {
+  transform: scale(0.95);
+}
+
+.attendance-btn.present { background-color: #10B981; }
+.attendance-btn.present:hover { background-color: #059669; }
+
+.attendance-btn.absent { background-color: #EF4444; }
+.attendance-btn.absent:hover { background-color: #DC2626; }
+
+.attendance-btn.late { background-color: #F59E0B; }
+.attendance-btn.late:hover { background-color: #D97706; }
+
+.attendance-btn.leave { background-color: #3B82F6; }
+.attendance-btn.leave:hover { background-color: #2563EB; }
+
+.attendance-btn .icon { font-size: 24px; }
+.attendance-btn .label { font-size: 12px; }
+
+/* 卡片 */
+.card {
+  background-color: white;
+  border-radius: 16px;
+  border: 1px solid #E5E7EB;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  transition: all 0.2s;
+}
+
+.dark .card {
+  background-color: #1E293B;
+  border-color: #334155;
+}
+
+.card-hover:hover {
+  box-shadow: 0 4px 6px rgb(0 0 0 / 0.1);
+  transform: translateY(-2px);
+}
+
+/* 输入框 */
+.input {
+  width: 100%;
+  height: 48px;
+  padding-left: 16px;
+  padding-right: 16px;
+  border-radius: 12px;
+  background-color: white;
+  border: 1px solid #D1D5DB;
+  color: #111827;
+  font-size: 16px;
+  transition: all 0.2s;
+}
+
+.dark .input {
+  background-color: #1E293B;
+  border-color: #475569;
+  color: #F8FAFC;
+}
+
+.input:focus {
+  outline: none;
+  border-color: #4F46E5;
+  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2);
+}
+
+.input::placeholder {
+  color: #9CA3AF;
+}
+
+.dark .input::placeholder {
+  color: #64748B;
+}
+
+/* 标签/徽章 */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.badge-present { background-color: #D1FAE5; color: #047857; }
+.dark .badge-present { background-color: rgba(16, 185, 129, 0.2); color: #6EE7B7; }
+
+.badge-absent { background-color: #FEE2E2; color: #B91C1C; }
+.dark .badge-absent { background-color: rgba(239, 68, 68, 0.2); color: #FCA5A5; }
+
+.badge-late { background-color: #FEF3C7; color: #B45309; }
+.dark .badge-late { background-color: rgba(245, 158, 11, 0.2); color: #FCD34D; }
+
+.badge-leave { background-color: #DBEAFE; color: #1D4ED8; }
+.dark .badge-leave { background-color: rgba(59, 130, 246, 0.2); color: #93C5FD; }
+
+/* 进度条 */
+.progress-bar {
+  height: 6px;
+  background-color: #E5E7EB;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.dark .progress-bar {
+  background-color: #334155;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background-color: #4F46E5;
+  border-radius: 9999px;
+  transition: width 0.3s ease-out;
+}
+
+/* 页面容器 */
+.page-container {
+  min-height: 100vh;
+  background-color: #F9FAFB;
+}
+
+.dark .page-container {
+  background-color: #0F172A;
+}
+
+.page-header {
+  background-color: white;
+  border-bottom: 1px solid #E5E7EB;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.dark .page-header {
+  background-color: #1E293B;
+  border-bottom-color: #334155;
+}
+
+.page-content {
+  max-width: 768px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+/* 底部安全区 */
+.safe-area-bottom {
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+.safe-area-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* 动画 */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+@keyframes pop {
+  0% { transform: scale(0.9); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes slideUp {
+  0% { transform: translateY(10px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+.animate-shake { animation: shake 0.3s ease-in-out; }
+.animate-pop { animation: pop 0.3s ease-out; }
+.animate-slide-up { animation: slideUp 0.2s ease-out; }
+
+/* 淡入淡出 */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+/* 列表项 */
+.list-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid #F3F4F6;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.dark .list-item {
+  border-bottom-color: #334155;
+}
+
+.list-item:hover {
+  background-color: #F9FAFB;
+}
+
+.dark .list-item:hover {
+  background-color: #334155;
+}
+
+.list-item:last-child {
+  border-bottom: none;
+}
+
+/* 脉冲动画 */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.animate-pulse {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* 旋转动画 */
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+/* 弹跳动画 */
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-25%); }
+}
+
+.animate-bounce {
+  animation: bounce 1s infinite;
+}

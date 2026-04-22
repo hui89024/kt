@@ -1,0 +1,97 @@
+import mysql from 'mysql2/promise'
+import dotenv from 'dotenv'
+
+dotenv.config()
+
+export async function initDatabase() {
+  // 先连接不含数据库，创建数据库和表
+  const connection = await mysql.createConnection({
+    host: process.env.DB_HOST,
+    port: process.env.DB_PORT || 3306,
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD
+  })
+
+  const dbName = process.env.DB_NAME || 'attendance_db'
+  
+  // 创建数据库
+  await connection.query(`CREATE DATABASE IF NOT EXISTS \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`)
+  await connection.query(`USE \`${dbName}\``)
+
+  // 创建表
+  const tables = [
+    `CREATE TABLE IF NOT EXISTS teachers (
+      id INT PRIMARY KEY AUTO_INCREMENT,
+      username VARCHAR(50) UNIQUE NOT NULL,
+      password VARCHAR(255) NOT NULL,
+      name VARCHAR(50) NOT NULL,
+      role ENUM('admin', 'monitor') DEFAULT 'monitor' COMMENT '角色：admin=管理员(教师), monitor=班委',
+      custom_role_name VARCHAR(50) DEFAULT NULL COMMENT '自定义角色名称，如：班长、学习委员',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    
+    `CREATE TABLE IF NOT EXISTS classes (
+      id INT PRIMARY KEY AUTO_INCREMENT,
+      teacher_id INT NOT NULL,
+      name VARCHAR(100) NOT NULL,
+      description VARCHAR(255),
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    
+    `CREATE TABLE IF NOT EXISTS students (
+      id INT PRIMARY KEY AUTO_INCREMENT,
+      class_id INT NOT NULL,
+      student_no VARCHAR(50),
+      name VARCHAR(50) NOT NULL,
+      sort_order INT DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    
+    `CREATE TABLE IF NOT EXISTS attendance_sessions (
+      id INT PRIMARY KEY AUTO_INCREMENT,
+      class_id INT NOT NULL,
+      teacher_id INT NOT NULL,
+      title VARCHAR(100),
+      mode ENUM('sequential','random','batch') NOT NULL,
+      date DATE NOT NULL,
+      total_count INT DEFAULT 0,
+      present_count INT DEFAULT 0,
+      status ENUM('active','finished') DEFAULT 'active',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE,
+      FOREIGN KEY (teacher_id) REFERENCES teachers(id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    
+    `CREATE TABLE IF NOT EXISTS attendance_records (
+      id INT PRIMARY KEY AUTO_INCREMENT,
+      session_id INT NOT NULL,
+      student_id INT NOT NULL,
+      status ENUM('present','absent','late','leave') NOT NULL,
+      note VARCHAR(255),
+      recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (session_id) REFERENCES attendance_sessions(id) ON DELETE CASCADE,
+      FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+      UNIQUE KEY unique_session_student (session_id, student_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`
+  ]
+
+  for (const sql of tables) {
+    await connection.query(sql)
+  }
+
+  // 检查是否需要添加 role 列（兼容旧数据库）
+  try {
+    const [columns] = await connection.query("SHOW COLUMNS FROM teachers LIKE 'role'")
+    if (columns.length === 0) {
+      await connection.query("ALTER TABLE teachers ADD COLUMN role ENUM('admin', 'monitor') DEFAULT 'monitor' COMMENT '角色：admin=管理员(教师), monitor=班委'")
+      await connection.query("ALTER TABLE teachers ADD COLUMN custom_role_name VARCHAR(50) DEFAULT NULL COMMENT '自定义角色名称'")
+    }
+  } catch (e) {
+    // 列可能已存在
+  }
+
+  await connection.end()
+  console.log('📊 数据库表创建完成')
+}

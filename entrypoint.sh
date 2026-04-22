@@ -1,6 +1,11 @@
 #!/bin/bash
 app_env=${1:-production}
 
+# 获取脚本所在目录的绝对路径
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BACKEND_DIR="$SCRIPT_DIR/backend"
+FRONTEND_DIR="$SCRIPT_DIR"
+
 # ============================================
 # 课堂点名系统启动脚本
 # ============================================
@@ -11,12 +16,12 @@ dev_commands() {
 
     # 启动后端
     echo "启动后端服务..."
-    cd backend && npm run dev &
+    cd "$BACKEND_DIR" && npm run dev &
     BACKEND_PID=$!
 
     # 启动前端
     echo "启动前端服务..."
-    cd .. && npm run dev &
+    cd "$FRONTEND_DIR" && npm run dev &
     FRONTEND_PID=$!
 
     # 等待进程
@@ -29,15 +34,15 @@ prod_commands() {
 
     # 启动后端服务
     echo "启动后端服务 (端口 3000)..."
-    cd backend && node src/app.js &
+    cd "$BACKEND_DIR" && node src/app.js &
     BACKEND_PID=$!
 
     # 等待后端启动
-    sleep 2
+    sleep 3
 
     # 使用静态文件服务器提供前端构建产物
     echo "启动前端静态服务 (端口 3001)..."
-    cd .. && npx serve -s dist -l 3001 &
+    cd "$FRONTEND_DIR" && npx serve -s dist -l 3001 &
     FRONTEND_PID=$!
 
     # 处理信号，优雅关闭
@@ -70,7 +75,7 @@ case "$app_env" in
         prod_commands
         ;;
     *)
-        echo "用法: ./entrypoint.sh [development|production]"
+        echo "用法: $0 [development|production]"
         echo "  默认: production"
         exit 1
         ;;

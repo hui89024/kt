@@ -14,6 +14,14 @@ FRONTEND_DIR="$SCRIPT_DIR"
 dev_commands() {
     echo "🔧 开发环境模式..."
 
+    # 安装前端依赖
+    echo "安装前端依赖..."
+    cd "$FRONTEND_DIR" && npm install
+
+    # 安装后端依赖
+    echo "安装后端依赖..."
+    cd "$BACKEND_DIR" && npm install
+
     # 启动后端
     echo "启动后端服务..."
     cd "$BACKEND_DIR" && npm run dev &
@@ -31,6 +39,18 @@ dev_commands() {
 # 生产环境
 prod_commands() {
     echo "🚀 生产环境模式..."
+
+    # 检查前端构建产物
+    if [ ! -d "$FRONTEND_DIR/dist" ] || [ ! -f "$FRONTEND_DIR/dist/index.html" ]; then
+        echo "⚠️ 前端构建产物不存在，正在构建..."
+        cd "$FRONTEND_DIR" && npm install && npm run build
+    else
+        echo "✅ 前端构建产物已存在"
+    fi
+
+    # 安装后端依赖
+    echo "安装后端依赖..."
+    cd "$BACKEND_DIR" && npm install
 
     # 启动后端服务
     echo "启动后端服务 (端口 3000)..."
@@ -54,9 +74,11 @@ prod_commands() {
     trap cleanup SIGTERM SIGINT
 
     # 保持运行
-    echo "服务已启动"
-    echo "- 后端 API: http://localhost:3000"
-    echo "- 前端页面: http://localhost:3001"
+    echo "========================================"
+    echo "✅ 服务已启动"
+    echo "   - 后端 API: http://localhost:3000"
+    echo "   - 前端页面: http://localhost:3001"
+    echo "========================================"
     wait
 }
 

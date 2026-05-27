@@ -1,6 +1,19 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
+// 检查 JWT token 是否已过期
+function isTokenExpired() {
+  const token = localStorage.getItem('token')
+  if (!token) return true
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]))
+    // exp 是秒级时间戳
+    return payload.exp * 1000 < Date.now()
+  } catch {
+    return true
+  }
+}
+
 const routes = [
   {
     path: '/login',
@@ -72,7 +85,12 @@ const router = createRouter({
 // 路由守卫
 router.beforeEach((to, from, next) => {
   const authStore = useAuthStore()
-  
+
+  // 如果 token 已过期，先清除登录状态
+  if (authStore.isLoggedIn && isTokenExpired()) {
+    authStore.logout()
+  }
+
   if (to.meta.requiresAuth && !authStore.isLoggedIn) {
     next('/login')
   } else if (to.meta.requiresAdmin && !authStore.isAdmin) {

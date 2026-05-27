@@ -6,53 +6,9 @@ import { authMiddleware } from '../middleware/auth.js'
 
 const router = express.Router()
 
-// 注册
-router.post('/register', async (req, res) => {
-  try {
-    const { username, password, name, role = 'monitor', customRoleName } = req.body
-    
-    if (!username || !password || !name) {
-      return res.status(400).json({ error: '请填写所有必填字段' })
-    }
-
-    // 角色只能是 admin 或 monitor
-    const userRole = role === 'admin' ? 'admin' : 'monitor'
-
-    // 检查用户是否存在
-    const [existing] = await pool.query('SELECT id FROM teachers WHERE username = ?', [username])
-    if (existing.length > 0) {
-      return res.status(400).json({ error: '用户名已存在' })
-    }
-
-    // 加密密码
-    const hashedPassword = await bcrypt.hash(password, 10)
-    
-    // 创建用户
-    const [result] = await pool.query(
-      'INSERT INTO teachers (username, password, name, role, custom_role_name) VALUES (?, ?, ?, ?, ?)',
-      [username, hashedPassword, name, userRole, customRoleName || null]
-    )
-
-    const token = jwt.sign(
-      { userId: result.insertId, teacherId: result.insertId, role: userRole },
-      process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
-    )
-
-    res.json({
-      token,
-      user: { 
-        id: result.insertId, 
-        username, 
-        name, 
-        role: userRole,
-        customRoleName: customRoleName || null
-      }
-    })
-  } catch (error) {
-    console.error('注册错误:', error)
-    res.status(500).json({ error: '注册失败' })
-  }
+// 注册（已关闭公开注册，仅管理员可在设置页添加用户）
+router.post('/register', (req, res) => {
+  res.status(403).json({ error: '注册功能已关闭，请联系管理员添加账号' })
 })
 
 // 登录

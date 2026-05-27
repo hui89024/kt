@@ -294,6 +294,7 @@ button {
 /* 页面容器 */
 .page-container {
   min-height: 100vh;
+  min-height: 100dvh;
   background-color: #F9FAFB;
 }
 
@@ -318,6 +319,13 @@ button {
   max-width: 768px;
   margin: 0 auto;
   padding: 24px 16px;
+}
+
+/* 桌面端内容区域最大宽度更宽（因为侧边栏已占用空间） */
+@media (min-width: 768px) {
+  .page-content {
+    max-width: 900px;
+  }
 }
 
 /* 底部安全区 */

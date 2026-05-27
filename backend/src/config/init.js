@@ -102,6 +102,17 @@ export async function initDatabase() {
       end_time TIME COMMENT '上课结束时间',
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
+    `CREATE TABLE IF NOT EXISTS time_slots (
+      id INT PRIMARY KEY AUTO_INCREMENT,
+      class_id INT NOT NULL,
+      name VARCHAR(30) NOT NULL COMMENT '节次名称，如第1节、1-2节',
+      sort_order INT NOT NULL DEFAULT 0 COMMENT '排序',
+      start_time TIME NOT NULL COMMENT '开始时间',
+      end_time TIME NOT NULL COMMENT '结束时间',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`
   ]
 

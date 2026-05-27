@@ -22,6 +22,41 @@
       <template v-else>
         <!-- 课程信息区 -->
         <div class="card p-4 mb-4">
+          <!-- 匹配状态提示 -->
+          <div v-if="matchType" class="mb-3 flex items-center gap-2 text-xs px-3 py-2 rounded-lg"
+            :class="{
+              'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300': matchType === 'current',
+              'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300': matchType === 'upcoming',
+              'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300': matchType === 'recent'
+            }">
+            <span v-if="matchType === 'current'">● 正在上课</span>
+            <span v-else-if="matchType === 'upcoming'">◎ 即将开始</span>
+            <span v-else-if="matchType === 'recent'">○ 已结束（最近一节）</span>
+            <button v-if="todayCourses.length > 1" @click="showCoursePicker = !showCoursePicker" class="ml-auto text-xs underline underline-offset-2 opacity-70 hover:opacity-100">
+              切换课程
+            </button>
+          </div>
+          <div v-else-if="!loading" class="mb-3 flex items-center gap-2 text-xs px-3 py-2 rounded-lg bg-gray-50 dark:bg-slate-700 text-gray-500 dark:text-gray-400">
+            <span>未匹配到课程，请手动填写</span>
+            <button v-if="todayCourses.length > 0" @click="showCoursePicker = !showCoursePicker" class="ml-auto text-xs underline underline-offset-2 opacity-70 hover:opacity-100">
+              选择课程
+            </button>
+          </div>
+
+          <!-- 当天课程快速选择 -->
+          <div v-if="showCoursePicker && todayCourses.length" class="mb-3 space-y-1.5">
+            <button v-for="c in todayCourses" :key="c.id" @click="selectCourse(c)"
+              class="w-full text-left px-3 py-2 rounded-lg text-sm transition-colors"
+              :class="selectedScheduleId === c.id
+                ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 ring-1 ring-blue-300'
+                : 'bg-gray-50 dark:bg-slate-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-600'">
+              <span class="font-medium">{{ c.course_name }}</span>
+              <span class="text-xs opacity-60 ml-2">{{ c.time_slot }}</span>
+              <span class="text-xs opacity-50 ml-1">{{ c.start_time?.slice(0,5) }}-{{ c.end_time?.slice(0,5) }}</span>
+              <span v-if="c.location" class="text-xs opacity-50 ml-1">{{ c.location }}</span>
+            </button>
+          </div>
+
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">上课时间</label>
@@ -198,6 +233,12 @@ const location = ref('')
 const subject = ref('')
 const teacherName = ref(authStore.user?.name || '')
 
+// 课表匹配
+const matchType = ref('') // current / upcoming / recent / ''
+const todayCourses = ref([])
+const selectedScheduleId = ref(null)
+const showCoursePicker = ref(false)
+
 // 点名数据
 const records = ref({}) // { studentId: { status, note } }
 const submitted = ref(false)
@@ -206,7 +247,6 @@ const sessionId = ref(null)
 
 // 弹窗状态
 const activeStudent = ref(null)
-const tempStatus = ref('')
 const tempNote = ref('')
 
 // 提示
@@ -226,6 +266,14 @@ const presentCount = computed(() => Object.values(records.value).filter(r => r.s
 const absentCount = computed(() => Object.values(records.value).filter(r => r.status === 'absent').length)
 const lateCount = computed(() => Object.values(records.value).filter(r => r.status === 'late').length)
 const leaveCount = computed(() => Object.values(records.value).filter(r => r.status === 'leave').length)
+
+// 当前活跃学生需要备注的状态
+const currentNoteStatus = computed(() => {
+  if (!activeStudent.value) return ''
+  const r = records.value[activeStudent.value.id]
+  if (r && (r.status === 'leave' || r.status === 'absent')) return r.status
+  return ''
+})
 
 // 状态颜色映射
 const statusColors = {
@@ -253,18 +301,18 @@ function openPopover(student, event) {
   if (submitted.value) return
   activeStudent.value = student
   const existing = records.value[student.id]
-  tempStatus.value = existing?.status || ''
   tempNote.value = existing?.note || ''
 }
 
 function closePopover() {
   activeStudent.value = null
-  tempStatus.value = ''
   tempNote.value = ''
 }
 
 function getOptionClass(status) {
-  const isActive = tempStatus.value === status
+  if (!activeStudent.value) return 'bg-gray-100 dark:bg-slate-700 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-slate-600'
+  const current = records.value[activeStudent.value.id]?.status
+  const isActive = current === status
   if (!isActive) return 'bg-gray-100 dark:bg-slate-700 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-slate-600'
   const colors = {
     present: 'bg-emerald-500 text-white ring-2 ring-emerald-300',
@@ -276,25 +324,31 @@ function getOptionClass(status) {
 }
 
 function setStatus(status) {
-  tempStatus.value = status
-  // 如果不是请假/未到，自动确认
-  if (status !== 'leave' && status !== 'absent') {
-    tempNote.value = ''
-  }
-}
-
-function confirmStatus() {
-  if (!tempStatus.value || !activeStudent.value) return
-
+  if (!activeStudent.value) return
+  const note = (status === 'leave' || status === 'absent') ? tempNote.value : ''
   records.value = {
     ...records.value,
     [activeStudent.value.id]: {
       student_id: activeStudent.value.id,
-      status: tempStatus.value,
-      note: tempNote.value
+      status,
+      note
     }
   }
+  // 已到/迟到直接关闭；未到/请假保留弹窗以便输入备注
+  if (status !== 'leave' && status !== 'absent') {
+    closePopover()
+  }
+}
 
+function saveNote() {
+  if (!activeStudent.value) return
+  const r = records.value[activeStudent.value.id]
+  if (r) {
+    records.value = {
+      ...records.value,
+      [activeStudent.value.id]: { ...r, note: tempNote.value }
+    }
+  }
   closePopover()
 }
 
@@ -412,6 +466,16 @@ function showTip(msg) {
   setTimeout(() => { copyTip.value = '' }, 2000)
 }
 
+// 选择当天课程
+function selectCourse(course) {
+  courseTime.value = course.course_time || ''
+  location.value = course.location || ''
+  subject.value = course.course_name || ''
+  teacherName.value = course.teacher_name || authStore.user?.name || ''
+  selectedScheduleId.value = course.id
+  showCoursePicker.value = false
+}
+
 function goBack() {
   if (submitted.value) {
     router.push(`/classes/${classId}`)
@@ -436,11 +500,16 @@ onMounted(async () => {
 
     // 自动匹配课表
     const match = await scheduleStore.matchSchedule(classId)
-    if (match && match.found) {
-      courseTime.value = match.course_time || ''
-      location.value = match.location || ''
-      subject.value = match.subject || ''
-      teacherName.value = match.teacher_name || authStore.user?.name || ''
+    if (match) {
+      todayCourses.value = match.today_courses || []
+      if (match.found) {
+        courseTime.value = match.course_time || ''
+        location.value = match.location || ''
+        subject.value = match.subject || ''
+        teacherName.value = match.teacher_name || authStore.user?.name || ''
+        matchType.value = match.match_type || ''
+        selectedScheduleId.value = match.schedule_id || null
+      }
     }
   } catch (e) {
     console.error('加载失败:', e)

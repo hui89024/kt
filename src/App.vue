@@ -1,12 +1,22 @@
 <template>
-  <RouterView />
+  <SidebarLayout v-if="showLayout">
+    <RouterView />
+  </SidebarLayout>
+  <RouterView v-else />
 </template>
 
 <script setup>
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import SidebarLayout from '@/components/SidebarLayout.vue'
 
+const route = useRoute()
 const authStore = useAuthStore()
+
+const showLayout = computed(() => {
+  return route.path !== '/login' && authStore.isLoggedIn
+})
 
 onMounted(() => {
   // 恢复暗色模式

@@ -4,11 +4,6 @@
     <header class="page-header safe-area-top">
       <div class="max-w-4xl mx-auto px-4 py-4">
         <div class="flex items-center gap-3">
-          <button @click="router.push('/')" class="p-2 -ml-2 text-gray-600 dark:text-gray-300">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-            </svg>
-          </button>
           <div class="flex-1 min-w-0">
             <h1 class="text-lg font-bold text-gray-900 dark:text-white truncate">
               {{ classStore.currentClass?.name || '班级详情' }}

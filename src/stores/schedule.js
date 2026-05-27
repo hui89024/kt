@@ -45,6 +45,12 @@ export const useScheduleStore = defineStore('schedule', () => {
     schedules.value = schedules.value.filter(s => s.id !== id)
   }
 
+  // 清空某班级课表 (admin)
+  async function clearByClass(classId) {
+    await api.delete(`/schedules/class/${classId}`)
+    schedules.value = []
+  }
+
   // 批量导入 (admin)
   async function batchImport(classId, items) {
     const { data } = await api.post('/schedules/batch', { class_id: classId, items })

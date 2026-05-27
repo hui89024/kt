@@ -155,7 +155,7 @@
             </div>
 
             <!-- 4 状态按钮 -->
-            <div class="grid grid-cols-2 gap-2 mb-4">
+            <div class="grid grid-cols-2 gap-2">
               <button @click="setStatus('present')" class="py-3 px-4 rounded-xl font-semibold text-sm transition-all active:scale-95"
                 :class="getOptionClass('present')">
                 ✅ 已到
@@ -174,26 +174,15 @@
               </button>
             </div>
 
-            <!-- 备注输入（请假/未到时显示） -->
-            <div v-if="tempStatus === 'leave' || tempStatus === 'absent'" class="mb-4">
-              <label class="block text-xs font-medium text-gray-500 mb-1">
-                {{ tempStatus === 'leave' ? '请假原因' : '备注' }}
-              </label>
+            <!-- 备注快捷输入（迟到时显示，回车保存） -->
+            <div v-if="currentNoteStatus" class="mt-3">
               <input
                 v-model="tempNote"
                 type="text"
                 class="input text-sm"
-                :placeholder="tempStatus === 'leave' ? '如：丧假、病假' : '如：事由'"
-                @keyup.enter="confirmStatus"
+                placeholder="迟到原因（回车保存）"
+                @keyup.enter="saveNote"
               />
-            </div>
-
-            <!-- 确认按钮 -->
-            <div class="flex gap-2">
-              <button @click="closePopover" class="btn btn-secondary flex-1 h-10 text-sm">取消</button>
-              <button @click="confirmStatus" :disabled="!tempStatus" class="btn btn-primary flex-1 h-10 text-sm">
-                确认
-              </button>
             </div>
           </div>
         </div>
@@ -267,11 +256,11 @@ const absentCount = computed(() => Object.values(records.value).filter(r => r.st
 const lateCount = computed(() => Object.values(records.value).filter(r => r.status === 'late').length)
 const leaveCount = computed(() => Object.values(records.value).filter(r => r.status === 'leave').length)
 
-// 当前活跃学生需要备注的状态
+// 当前活跃学生需要备注的状态（仅迟到）
 const currentNoteStatus = computed(() => {
   if (!activeStudent.value) return ''
   const r = records.value[activeStudent.value.id]
-  if (r && (r.status === 'leave' || r.status === 'absent')) return r.status
+  if (r && r.status === 'late') return r.status
   return ''
 })
 
@@ -334,8 +323,8 @@ function setStatus(status) {
       note
     }
   }
-  // 已到/迟到直接关闭；未到/请假保留弹窗以便输入备注
-  if (status !== 'leave' && status !== 'absent') {
+  // 已到/未到/请假直接关闭；迟到保留弹窗以便输入备注
+  if (status !== 'late') {
     closePopover()
   }
 }

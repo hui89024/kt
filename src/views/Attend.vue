@@ -174,13 +174,13 @@
               </button>
             </div>
 
-            <!-- 备注快捷输入（迟到时显示，回车保存） -->
+            <!-- 备注快捷输入（请假/未到时显示，回车保存） -->
             <div v-if="currentNoteStatus" class="mt-3">
               <input
                 v-model="tempNote"
                 type="text"
                 class="input text-sm"
-                placeholder="迟到原因（回车保存）"
+                :placeholder="currentNoteStatus === 'leave' ? '请假原因（回车保存）' : '备注（回车保存）'"
                 @keyup.enter="saveNote"
               />
             </div>
@@ -256,11 +256,11 @@ const absentCount = computed(() => Object.values(records.value).filter(r => r.st
 const lateCount = computed(() => Object.values(records.value).filter(r => r.status === 'late').length)
 const leaveCount = computed(() => Object.values(records.value).filter(r => r.status === 'leave').length)
 
-// 当前活跃学生需要备注的状态（仅迟到）
+// 当前活跃学生需要备注的状态（仅请假）
 const currentNoteStatus = computed(() => {
   if (!activeStudent.value) return ''
   const r = records.value[activeStudent.value.id]
-  if (r && r.status === 'late') return r.status
+  if (r && r.status === 'leave') return r.status
   return ''
 })
 
@@ -314,7 +314,7 @@ function getOptionClass(status) {
 
 function setStatus(status) {
   if (!activeStudent.value) return
-  const note = (status === 'leave' || status === 'absent') ? tempNote.value : ''
+  const note = status === 'leave' ? tempNote.value : ''
   records.value = {
     ...records.value,
     [activeStudent.value.id]: {
@@ -323,8 +323,8 @@ function setStatus(status) {
       note
     }
   }
-  // 已到/未到/请假直接关闭；迟到保留弹窗以便输入备注
-  if (status !== 'late') {
+  // 请假保留弹窗以便输入备注，其他状态直接关闭
+  if (status !== 'leave') {
     closePopover()
   }
 }

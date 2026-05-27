@@ -74,6 +74,34 @@ export async function initDatabase() {
       FOREIGN KEY (session_id) REFERENCES attendance_sessions(id) ON DELETE CASCADE,
       FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
       UNIQUE KEY unique_session_student (session_id, student_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
+    `CREATE TABLE IF NOT EXISTS phone_duty (
+      id INT PRIMARY KEY AUTO_INCREMENT,
+      class_id INT NOT NULL,
+      student_id INT NOT NULL,
+      status ENUM('current','pending','completed','leave','skipped') DEFAULT 'pending' COMMENT 'current=当前值班,pending=等待中,completed=已完成,leave=请假,skipped=被跳过',
+      queue_order INT NOT NULL DEFAULT 0 COMMENT '队列顺序',
+      duty_date DATE NOT NULL,
+      started_at DATETIME DEFAULT NULL COMMENT '开始值班时间',
+      completed_at DATETIME DEFAULT NULL COMMENT '完成时间',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE,
+      FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
+    `CREATE TABLE IF NOT EXISTS schedules (
+      id INT PRIMARY KEY AUTO_INCREMENT,
+      class_id INT NOT NULL,
+      day_of_week TINYINT NOT NULL COMMENT '星期几 1=周一 7=周日',
+      time_slot VARCHAR(20) NOT NULL COMMENT '节次，如1-2节',
+      course_name VARCHAR(100) NOT NULL COMMENT '课程/专业名称',
+      location VARCHAR(100) COMMENT '上课地点',
+      teacher_name VARCHAR(50) COMMENT '上课教师',
+      start_time TIME COMMENT '上课开始时间',
+      end_time TIME COMMENT '上课结束时间',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`
   ]
 
@@ -90,6 +118,20 @@ export async function initDatabase() {
     }
   } catch (e) {
     // 列可能已存在
+  }
+
+  // 为 attendance_sessions 添加新课表相关字段（兼容旧数据库）
+  try {
+    const [cols] = await connection.query("SHOW COLUMNS FROM attendance_sessions LIKE 'location'")
+    if (cols.length === 0) {
+      await connection.query("ALTER TABLE attendance_sessions ADD COLUMN location VARCHAR(100) COMMENT '上课地点' AFTER mode")
+      await connection.query("ALTER TABLE attendance_sessions ADD COLUMN subject VARCHAR(100) COMMENT '课程/专业名称' AFTER location")
+      await connection.query("ALTER TABLE attendance_sessions ADD COLUMN course_time VARCHAR(50) COMMENT '上课时间，如5月27日（1-2节）' AFTER subject")
+      await connection.query("ALTER TABLE attendance_sessions ADD COLUMN teacher_name VARCHAR(50) COMMENT '上课教师' AFTER course_time")
+      console.log('📊 attendance_sessions 表已添加课表字段')
+    }
+  } catch (e) {
+    console.log('  字段可能已存在:', e.message)
   }
 
   await connection.end()

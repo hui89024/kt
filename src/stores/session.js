@@ -8,12 +8,15 @@ export const useSessionStore = defineStore('session', () => {
   const records = ref([])
 
   // 创建点名场次
-  async function createSession(classId, mode, title = '', date = null) {
+  async function createSession({ classId, title = '', date = null, location = '', subject = '', course_time = '', teacher_name = '' }) {
     const { data } = await api.post('/sessions', {
       class_id: classId,
-      mode,
       title,
-      date: date || new Date().toISOString().split('T')[0]
+      date: date || new Date().toISOString().split('T')[0],
+      location,
+      subject,
+      course_time,
+      teacher_name
     })
     currentSession.value = data
     return data

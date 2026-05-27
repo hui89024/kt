@@ -8,6 +8,8 @@ import classRoutes from './routes/classes.js'
 import studentRoutes from './routes/students.js'
 import sessionRoutes from './routes/sessions.js'
 import statsRoutes from './routes/stats.js'
+import phoneDutyRoutes from './routes/phoneDuty.js'
+import scheduleRoutes from './routes/schedules.js'
 import { initDatabase } from './config/init.js'
 
 dotenv.config()
@@ -29,6 +31,8 @@ app.use('/api/classes', classRoutes)
 app.use('/api/students', studentRoutes)
 app.use('/api/sessions', sessionRoutes)
 app.use('/api/stats', statsRoutes)
+app.use('/api/phone-duty', phoneDutyRoutes)
+app.use('/api/schedules', scheduleRoutes)
 
 // 健康检查
 app.get('/api/health', (req, res) => {

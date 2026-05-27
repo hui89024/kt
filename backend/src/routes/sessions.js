@@ -7,18 +7,20 @@ const router = express.Router()
 // 创建点名场次 - 所有认证用户可创建
 router.post('/', authMiddleware, async (req, res) => {
   try {
-    const { class_id, mode, title = '', date } = req.body
+    const { class_id, title = '', date, location, subject, course_time, teacher_name } = req.body
     
-    if (!class_id || !mode) {
-      return res.status(400).json({ error: '请填写班级和点名模式' })
+    if (!class_id) {
+      return res.status(400).json({ error: '请选择班级' })
     }
 
     // 获取学生总数
     const [students] = await pool.query('SELECT COUNT(*) as count FROM students WHERE class_id = ?', [class_id])
 
     const [result] = await pool.query(
-      'INSERT INTO attendance_sessions (class_id, teacher_id, mode, title, date, total_count) VALUES (?, ?, ?, ?, ?, ?)',
-      [class_id, req.teacherId, mode, title, date || new Date().toISOString().split('T')[0], students[0].count]
+      `INSERT INTO attendance_sessions (class_id, teacher_id, mode, title, date, total_count, location, subject, course_time, teacher_name) 
+       VALUES (?, ?, 'grid', ?, ?, ?, ?, ?, ?, ?)`,
+      [class_id, req.teacherId, title, date || new Date().toISOString().split('T')[0], students[0].count, 
+       location || '', subject || '', course_time || '', teacher_name || '']
     )
 
     const [session] = await pool.query('SELECT * FROM attendance_sessions WHERE id = ?', [result.insertId])
@@ -82,7 +84,7 @@ router.get('/:id', authMiddleware, async (req, res) => {
 // 更新场次
 router.put('/:id', authMiddleware, async (req, res) => {
   try {
-    const { status, title } = req.body
+    const { status, title, location, subject, course_time, teacher_name } = req.body
     
     const [existing] = await pool.query('SELECT * FROM attendance_sessions WHERE id = ?', [req.params.id])
     if (existing.length === 0) {
@@ -99,8 +101,19 @@ router.put('/:id', authMiddleware, async (req, res) => {
         'UPDATE attendance_sessions SET status = ?, present_count = ? WHERE id = ?',
         [status, counts[0].count, req.params.id]
       )
-    } else if (title !== undefined) {
-      await pool.query('UPDATE attendance_sessions SET title = ? WHERE id = ?', [title, req.params.id])
+    } else {
+      // 更新课表信息
+      const updates = []
+      const params = []
+      if (title !== undefined) { updates.push('title = ?'); params.push(title) }
+      if (location !== undefined) { updates.push('location = ?'); params.push(location) }
+      if (subject !== undefined) { updates.push('subject = ?'); params.push(subject) }
+      if (course_time !== undefined) { updates.push('course_time = ?'); params.push(course_time) }
+      if (teacher_name !== undefined) { updates.push('teacher_name = ?'); params.push(teacher_name) }
+      if (updates.length > 0) {
+        params.push(req.params.id)
+        await pool.query(`UPDATE attendance_sessions SET ${updates.join(', ')} WHERE id = ?`, params)
+      }
     }
 
     const [updated] = await pool.query('SELECT * FROM attendance_sessions WHERE id = ?', [req.params.id])

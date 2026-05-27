@@ -20,7 +20,7 @@
               </span>
             </div>
           </div>
-          <button @click="router.push(`/classes/${id}/attend`)" class="btn btn-primary h-10 px-4 text-sm font-semibold">
+          <button @click="router.push(`/classes/${id}/attend`)" class="btn btn-primary h-10 px-4 text-sm font-semibold flex items-center gap-1.5">
             开始点名
           </button>
         </div>

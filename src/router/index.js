@@ -22,26 +22,8 @@ const routes = [
   },
   {
     path: '/classes/:id/attend',
-    name: 'SelectMode',
-    component: () => import('@/views/SelectMode.vue'),
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/attend/sequential/:sessionId',
-    name: 'SequentialAttend',
-    component: () => import('@/views/SequentialAttend.vue'),
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/attend/random/:sessionId',
-    name: 'RandomAttend',
-    component: () => import('@/views/RandomAttend.vue'),
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/attend/batch/:sessionId',
-    name: 'BatchAttend',
-    component: () => import('@/views/BatchAttend.vue'),
+    name: 'Attend',
+    component: () => import('@/views/Attend.vue'),
     meta: { requiresAuth: true }
   },
   {
@@ -73,6 +55,12 @@ const routes = [
     name: 'Settings',
     component: () => import('@/views/Settings.vue'),
     meta: { requiresAuth: true }
+  },
+  {
+    path: '/schedules',
+    name: 'Schedules',
+    component: () => import('@/views/ScheduleManage.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true }
   }
 ]
 
@@ -87,6 +75,8 @@ router.beforeEach((to, from, next) => {
   
   if (to.meta.requiresAuth && !authStore.isLoggedIn) {
     next('/login')
+  } else if (to.meta.requiresAdmin && !authStore.isAdmin) {
+    next('/')
   } else if (to.path === '/login' && authStore.isLoggedIn) {
     next('/')
   } else {

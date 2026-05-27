@@ -247,7 +247,7 @@ async function handleRegister() {
 .login-page {
   min-height: 100vh;
   min-height: 100dvh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: radial-gradient(at 0% 0%, #a78bfa 0px, transparent 50%), radial-gradient(at 100% 0%, #a855f7 0px, transparent 50%), radial-gradient(at 100% 100%, #818cf8 0px, transparent 50%), radial-gradient(at 0% 100%, #f0abfc 0px, transparent 50%), radial-gradient(at 50% 50%, #c4b5fd 0px, transparent 50%), #f3e8ff;
   display: flex;
   align-items: center;
   justify-content: center;

@@ -34,27 +34,32 @@
         <div class="card p-6">
           <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-1">{{ session.class_name }}</h2>
           <p class="text-gray-500">
-            {{ session.title || '常规点名' }} · {{ modeLabels[session.mode] }}
+            {{ session.course_time || session.title || '常规点名' }}
+            <span v-if="session.location" class="ml-2">· {{ session.location }}</span>
           </p>
         </div>
 
         <!-- 统计卡片 -->
-        <div class="grid grid-cols-4 gap-3">
-          <div class="card p-4 text-center">
-            <div class="text-2xl font-bold text-primary-600">{{ session.total_count }}</div>
-            <div class="text-xs text-gray-500 mt-1">应到人数</div>
+        <div class="grid grid-cols-5 gap-3">
+          <div class="card p-3 text-center">
+            <div class="text-xl font-bold text-primary-600">{{ session.total_count }}</div>
+            <div class="text-xs text-gray-500 mt-1">应到</div>
           </div>
-          <div class="card p-4 text-center">
-            <div class="text-2xl font-bold text-emerald-600">{{ presentCount }}</div>
-            <div class="text-xs text-gray-500 mt-1">实到人数</div>
+          <div class="card p-3 text-center">
+            <div class="text-xl font-bold text-emerald-600">{{ presentCount }}</div>
+            <div class="text-xs text-gray-500 mt-1">实到</div>
           </div>
-          <div class="card p-4 text-center">
-            <div class="text-2xl font-bold text-red-600">{{ absentCount }}</div>
-            <div class="text-xs text-gray-500 mt-1">缺勤人数</div>
+          <div class="card p-3 text-center">
+            <div class="text-xl font-bold text-red-600">{{ absentCount }}</div>
+            <div class="text-xs text-gray-500 mt-1">缺勤</div>
           </div>
-          <div class="card p-4 text-center">
-            <div class="text-2xl font-bold text-amber-600">{{ otherCount }}</div>
-            <div class="text-xs text-gray-500 mt-1">其他人数</div>
+          <div class="card p-3 text-center">
+            <div class="text-xl font-bold text-amber-600">{{ lateCount }}</div>
+            <div class="text-xs text-gray-500 mt-1">迟到</div>
+          </div>
+          <div class="card p-3 text-center">
+            <div class="text-xl font-bold text-blue-600">{{ leaveCount }}</div>
+            <div class="text-xs text-gray-500 mt-1">请假</div>
           </div>
         </div>
 
@@ -74,15 +79,37 @@
 
         <!-- 缺勤名单 -->
         <div v-if="absentList.length > 0" class="card p-6 border-l-4 border-red-500 bg-red-50/50 dark:bg-red-900/10">
-          <h2 class="text-lg font-bold text-red-600 dark:text-red-400 mb-4 flex items-center gap-2">
+          <h2 class="text-lg font-bold text-red-600 dark:text-red-400 mb-3 flex items-center gap-2">
             <span>❌</span> 缺勤学生
           </h2>
           <div class="flex flex-wrap gap-2">
-            <span 
-              v-for="record in absentList" 
-              :key="record.id" 
-              class="px-4 py-2 bg-white dark:bg-slate-800 rounded-full text-red-700 dark:text-red-300 font-medium shadow-sm"
-            >
+            <span v-for="record in absentList" :key="record.id" class="px-4 py-2 bg-white dark:bg-slate-800 rounded-full text-red-700 dark:text-red-300 font-medium shadow-sm">
+              {{ record.student_name }}
+              <span v-if="record.note" class="text-red-400 text-xs ml-1">({{ record.note }})</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- 请假名单 -->
+        <div v-if="leaveList.length > 0" class="card p-6 border-l-4 border-blue-500 bg-blue-50/50 dark:bg-blue-900/10">
+          <h2 class="text-lg font-bold text-blue-600 dark:text-blue-400 mb-3 flex items-center gap-2">
+            <span>🏥</span> 请假学生
+          </h2>
+          <div class="flex flex-wrap gap-2">
+            <span v-for="record in leaveList" :key="record.id" class="px-4 py-2 bg-white dark:bg-slate-800 rounded-full text-blue-700 dark:text-blue-300 font-medium shadow-sm">
+              {{ record.student_name }}
+              <span v-if="record.note" class="text-blue-400 text-xs ml-1">({{ record.note }})</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- 迟到名单 -->
+        <div v-if="lateList.length > 0" class="card p-6 border-l-4 border-amber-500 bg-amber-50/50 dark:bg-amber-900/10">
+          <h2 class="text-lg font-bold text-amber-600 dark:text-amber-400 mb-3 flex items-center gap-2">
+            <span>⏰</span> 迟到学生
+          </h2>
+          <div class="flex flex-wrap gap-2">
+            <span v-for="record in lateList" :key="record.id" class="px-4 py-2 bg-white dark:bg-slate-800 rounded-full text-amber-700 dark:text-amber-300 font-medium shadow-sm">
               {{ record.student_name }}
             </span>
           </div>
@@ -112,14 +139,16 @@ const router = useRouter()
 const sessionStore = useSessionStore()
 
 const loading = ref(true)
-const modeLabels = { sequential: '逐一点名', random: '随机抽点', batch: '全员签到' }
 
 const session = computed(() => sessionStore.currentSession)
 const records = computed(() => sessionStore.records)
 const presentCount = computed(() => records.value.filter(r => r.status === 'present').length)
 const absentCount = computed(() => records.value.filter(r => r.status === 'absent').length)
-const otherCount = computed(() => records.value.filter(r => r.status === 'late' || r.status === 'leave').length)
+const lateCount = computed(() => records.value.filter(r => r.status === 'late').length)
+const leaveCount = computed(() => records.value.filter(r => r.status === 'leave').length)
 const absentList = computed(() => records.value.filter(r => r.status === 'absent'))
+const leaveList = computed(() => records.value.filter(r => r.status === 'leave'))
+const lateList = computed(() => records.value.filter(r => r.status === 'late'))
 const attendanceRate = computed(() => {
   if (!session.value?.total_count) return 0
   return Math.round((presentCount.value / session.value.total_count) * 100)
@@ -179,11 +208,15 @@ function exportRecords() {
   csv += `"统计信息"\n`
   csv += `"班级","${session.value.class_name}"\n`
   csv += `"点名时间","${session.value.date}"\n`
-  csv += `"点名方式","${modeLabels[session.value.mode]}"\n`
+  csv += `"上课时间","${session.value.course_time || ''}"\n`
+  csv += `"上课地点","${session.value.location || ''}"\n`
+  csv += `"专业","${session.value.subject || ''}"\n`
+  csv += `"上课教师","${session.value.teacher_name || ''}"\n`
   csv += `"应到人数","${session.value.total_count}"\n`
   csv += `"实到人数","${presentCount.value}"\n`
   csv += `"缺勤人数","${absentCount.value}"\n`
-  csv += `"其他人数","${otherCount.value}"\n`
+  csv += `"迟到人数","${lateCount.value}"\n`
+  csv += `"请假人数","${leaveCount.value}"\n`
   csv += `"出勤率","${attendanceRate.value}%"\n`
 
   // 创建下载

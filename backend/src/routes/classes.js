@@ -4,16 +4,30 @@ import { authMiddleware, adminMiddleware } from '../middleware/auth.js'
 
 const router = express.Router()
 
-// 获取班级列表（含学生人数）- 所有用户可见
+// 获取班级列表（含学生人数）- 按用户关联过滤
 router.get('/', authMiddleware, async (req, res) => {
   try {
+    // admin 看所有班级，非 admin 只看关联的班级
+    if (req.userRole === 'admin') {
+      const [classes] = await pool.query(`
+        SELECT c.*, COUNT(s.id) as student_count 
+        FROM classes c 
+        LEFT JOIN students s ON c.id = s.class_id 
+        GROUP BY c.id 
+        ORDER BY c.created_at DESC
+      `)
+      return res.json(classes)
+    }
+
+    // 非管理员：只返回关联的班级
     const [classes] = await pool.query(`
       SELECT c.*, COUNT(s.id) as student_count 
       FROM classes c 
+      INNER JOIN teacher_classes tc ON c.id = tc.class_id AND tc.teacher_id = ?
       LEFT JOIN students s ON c.id = s.class_id 
       GROUP BY c.id 
       ORDER BY c.created_at DESC
-    `)
+    `, [req.teacherId])
 
     res.json(classes)
   } catch (error) {

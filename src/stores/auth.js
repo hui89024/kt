@@ -86,6 +86,17 @@ export const useAuthStore = defineStore('auth', () => {
     await api.delete(`/auth/users/${id}`)
   }
 
+  // 用户-班级关联
+  async function setUserClasses(userId, classIds) {
+    const res = await api.put(`/auth/users/${userId}/classes`, { classIds })
+    return res.data
+  }
+
+  async function fetchMyClasses() {
+    const res = await api.get('/auth/me/classes')
+    return res.data
+  }
+
   function logout() {
     token.value = ''
     user.value = null
@@ -110,6 +121,8 @@ export const useAuthStore = defineStore('auth', () => {
     createUser,
     updateUser,
     deleteUser,
+    setUserClasses,
+    fetchMyClasses,
     logout
   }
 })

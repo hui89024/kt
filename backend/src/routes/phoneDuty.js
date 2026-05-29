@@ -308,4 +308,26 @@ router.get('/class/:classId/history', authMiddleware, async (req, res) => {
   }
 })
 
+// 获取所有班级的收手机值班历史
+router.get('/history', authMiddleware, async (req, res) => {
+  try {
+    const days = parseInt(req.query.days) || 30
+
+    const [duties] = await pool.query(
+      `SELECT pd.*, s.name as student_name, s.student_no, c.name as class_name
+       FROM phone_duty pd
+       JOIN students s ON pd.student_id = s.id
+       JOIN classes c ON pd.class_id = c.id
+       WHERE pd.duty_date >= DATE_SUB(CURDATE(), INTERVAL ? DAY)
+       ORDER BY pd.duty_date DESC, pd.class_id, pd.queue_order`,
+      [days]
+    )
+
+    res.json(duties)
+  } catch (error) {
+    console.error('获取全部值班历史错误:', error)
+    res.status(500).json({ error: '获取值班历史失败' })
+  }
+})
+
 export default router

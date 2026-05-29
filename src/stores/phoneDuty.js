@@ -66,6 +66,12 @@ export const usePhoneDutyStore = defineStore('phoneDuty', () => {
     return data
   }
 
+  // 获取所有班级值班历史
+  async function fetchAllHistory(days = 30) {
+    const { data } = await api.get(`/phone-duty/history?days=${days}`)
+    return Array.isArray(data) ? data : []
+  }
+
   return {
     duties,
     currentDuty,
@@ -78,6 +84,7 @@ export const usePhoneDutyStore = defineStore('phoneDuty', () => {
     initDuty,
     updateDutyStatus,
     resetDuty,
-    fetchHistory
+    fetchHistory,
+    fetchAllHistory
   }
 })

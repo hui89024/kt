@@ -72,7 +72,7 @@
       <div v-if="authStore.isAdmin" class="settings-group">
         <div class="group-title">系统管理</div>
         <div class="group-list">
-          <div class="settings-item" @click="showUserManage = true; fetchUsers()">
+          <router-link to="/users" class="settings-item" tag="div">
             <div class="item-icon icon-purple">
               <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
@@ -85,7 +85,7 @@
             <svg class="item-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
             </svg>
-          </div>
+          </router-link>
           <router-link to="/schedules" class="settings-item" tag="div">
             <div class="item-icon icon-green">
               <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">

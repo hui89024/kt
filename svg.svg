@@ -1,0 +1,18 @@
+<svg width="800" height="800" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient y2="100%" x2="100%" y1="0.50079" x1="0.60938" id="svg_5">
+   <stop stop-color="#56CCF2" offset="0%"/>
+   <stop stop-color="#2F80ED" offset="100%"/>
+  </linearGradient>
+ </defs>
+ <!-- 圆角背景 -->
+ <!-- 云朵 -->
+ <!-- 书本 -->
+ <g>
+  <title>Layer 1</title>
+  <rect id="svg_1" fill="url(#svg_5)" ry="120" rx="120" height="600" width="600" y="124" x="100"/>
+  <path id="svg_2" fill="#FFFFFF" d="m396,277c-60,0 -110,45 -110,100c0,10 2,20 6,30c-30,10 -50,40 -50,70c0,45 40,80 90,80l128,0c50,0 90,-35 90,-80c0,-30 -20,-60 -50,-70c4,-10 6,-20 6,-30c0,-55 -50,-100 -110,-100z"/>
+  <path id="svg_3" fill="#ff0000" d="m350,400l0,80l50,-25l50,25l0,-80l-100,0z"/>
+  <line id="svg_4" stroke-width="4" stroke="#FFFFFF" y2="455" x2="400" y1="400" x1="400"/>
+ </g>
+</svg>

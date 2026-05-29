@@ -26,7 +26,7 @@ export const useSessionStore = defineStore('session', () => {
   async function fetchSessions(classId = null) {
     const params = classId ? { class_id: classId } : {}
     const { data } = await api.get('/sessions', { params })
-    sessions.value = data
+    sessions.value = Array.isArray(data) ? data : []
     return data
   }
 

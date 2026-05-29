@@ -152,7 +152,7 @@ router.put('/password', authMiddleware, async (req, res) => {
 
 // ============ 用户管理 API (仅管理员) ============
 
-// 获取所有用户列表
+// 获取所有用户列表（含关联班级）
 router.get('/users', authMiddleware, async (req, res) => {
   try {
     // 检查是否为管理员
@@ -164,13 +164,25 @@ router.get('/users', authMiddleware, async (req, res) => {
       'SELECT id, username, name, role, custom_role_name, created_at FROM teachers ORDER BY created_at DESC'
     )
 
+    // 获取每个用户关联的班级
+    const [tcRows] = await pool.query(
+      'SELECT tc.teacher_id, tc.class_id, c.name AS class_name FROM teacher_classes tc JOIN classes c ON tc.class_id = c.id'
+    )
+
+    const classMap = {}
+    for (const row of tcRows) {
+      if (!classMap[row.teacher_id]) classMap[row.teacher_id] = []
+      classMap[row.teacher_id].push({ id: row.class_id, name: row.class_name })
+    }
+
     res.json(users.map(u => ({
       id: u.id,
       username: u.username,
       name: u.name,
       role: u.role,
       customRoleName: u.custom_role_name,
-      created_at: u.created_at
+      created_at: u.created_at,
+      classes: classMap[u.id] || []
     })))
   } catch (error) {
     console.error('获取用户列表错误:', error)
@@ -311,6 +323,72 @@ router.delete('/users/:id', authMiddleware, async (req, res) => {
   } catch (error) {
     console.error('删除用户错误:', error)
     res.status(500).json({ error: '删除用户失败' })
+  }
+})
+
+// ============ 用户-班级关联 API (仅管理员) ============
+
+// 设置用户的班级列表（全量替换）
+router.put('/users/:id/classes', authMiddleware, async (req, res) => {
+  try {
+    if (req.userRole !== 'admin') {
+      return res.status(403).json({ error: '仅管理员可访问' })
+    }
+
+    const { id } = req.params
+    const { classIds } = req.body // classIds: number[]
+
+    if (!Array.isArray(classIds)) {
+      return res.status(400).json({ error: 'classIds 必须为数组' })
+    }
+
+    // 验证用户存在
+    const [users] = await pool.query('SELECT id FROM teachers WHERE id = ?', [id])
+    if (users.length === 0) {
+      return res.status(404).json({ error: '用户不存在' })
+    }
+
+    // 事务：先删后插
+    const conn = await pool.getConnection()
+    try {
+      await conn.beginTransaction()
+      await conn.query('DELETE FROM teacher_classes WHERE teacher_id = ?', [id])
+      if (classIds.length > 0) {
+        const values = classIds.map(cid => [id, cid])
+        await conn.query('INSERT INTO teacher_classes (teacher_id, class_id) VALUES ?', [values])
+      }
+      await conn.commit()
+    } catch (e) {
+      await conn.rollback()
+      throw e
+    } finally {
+      conn.release()
+    }
+
+    // 返回更新后的班级列表
+    const [rows] = await pool.query(
+      'SELECT tc.class_id, c.name FROM teacher_classes tc JOIN classes c ON tc.class_id = c.id WHERE tc.teacher_id = ?',
+      [id]
+    )
+
+    res.json(rows.map(r => ({ id: r.class_id, name: r.name })))
+  } catch (error) {
+    console.error('设置用户班级错误:', error)
+    res.status(500).json({ error: '设置班级失败' })
+  }
+})
+
+// 获取当前用户关联的班级ID列表
+router.get('/me/classes', authMiddleware, async (req, res) => {
+  try {
+    const [rows] = await pool.query(
+      'SELECT class_id FROM teacher_classes WHERE teacher_id = ?',
+      [req.teacherId]
+    )
+    res.json(rows.map(r => r.class_id))
+  } catch (error) {
+    console.error('获取用户班级错误:', error)
+    res.status(500).json({ error: '获取班级失败' })
   }
 })
 

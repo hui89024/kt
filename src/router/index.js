@@ -70,6 +70,12 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    path: '/users',
+    name: 'Users',
+    component: () => import('@/views/UserManage.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true }
+  },
+  {
     path: '/schedules',
     name: 'Schedules',
     component: () => import('@/views/ScheduleManage.vue'),

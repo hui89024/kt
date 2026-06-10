@@ -334,15 +334,15 @@ const tabs = [
 ]
 
 const DEFAULT_SLOT_ITEMS = [
-  { name: '1(第1~2节)', start_time: '08:30', end_time: '09:50' },
-  { name: '2(第3~4节)', start_time: '10:10', end_time: '11:30' },
-  { name: '3(第5节)', start_time: '11:40', end_time: '12:20' },
-  { name: '4(第6节)', start_time: '12:20', end_time: '13:00' },
-  { name: '5(第7~8节)', start_time: '14:20', end_time: '15:40' },
-  { name: '6(第9~10节)', start_time: '16:00', end_time: '17:20' },
-  { name: '7(第11~12节)', start_time: '17:30', end_time: '18:50' },
-  { name: '8(第13~14节)', start_time: '19:00', end_time: '20:20' },
-  { name: '9(第15~16节)', start_time: '20:40', end_time: '22:00' }
+  { name: '1-2节', start_time: '08:30', end_time: '09:50' },
+  { name: '3-4节', start_time: '10:10', end_time: '11:30' },
+  { name: '5节', start_time: '11:40', end_time: '12:20' },
+  { name: '6节', start_time: '12:20', end_time: '13:00' },
+  { name: '7-8节', start_time: '14:20', end_time: '15:40' },
+  { name: '9-10节', start_time: '16:00', end_time: '17:20' },
+  { name: '11-12节', start_time: '17:30', end_time: '18:50' },
+  { name: '13-14节', start_time: '19:00', end_time: '20:20' },
+  { name: '15-16节', start_time: '20:40', end_time: '22:00' }
 ]
 
 // ---- 状态 ----

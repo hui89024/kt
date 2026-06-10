@@ -2,6 +2,14 @@ import express from 'express'
 import pool from '../config/database.js'
 import { authMiddleware, adminMiddleware } from '../middleware/auth.js'
 
+// 将旧格式 time_slot 转换为简洁格式，如 '1(第1~2节)' → '1-2节', '3(第5节)' → '5节'
+function formatTimeSlot(slot) {
+  if (!slot) return slot
+  return slot.replace(/\d+\(第(\d+)(?:~(\d+))?节\)/g, (_, start, end) => {
+    return end ? `${start}-${end}节` : `${start}节`
+  })
+}
+
 const router = express.Router()
 
 // 获取某班级的课表
@@ -50,7 +58,7 @@ router.get('/match', authMiddleware, async (req, res) => {
       start_time: r.start_time,
       end_time: r.end_time,
       day_of_week: r.day_of_week,
-      course_time: `${month}月${day}日（${r.time_slot}）`
+      course_time: `${month}月${day}日（${formatTimeSlot(r.time_slot)}）`
     }))
 
     // 匹配逻辑
@@ -86,7 +94,7 @@ router.get('/match', authMiddleware, async (req, res) => {
       res.json({
         found: true,
         match_type: matchType, // current=正在上 / upcoming=即将开始 / recent=最近结束
-        course_time: `${month}月${day}日（${match.time_slot}）`,
+        course_time: `${month}月${day}日（${formatTimeSlot(match.time_slot)}）`,
         location: match.location || '',
         subject: match.course_name || '',
         teacher_name: match.teacher_name || '',

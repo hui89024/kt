@@ -37,31 +37,31 @@ const routes = [
     path: '/classes/:id/attend',
     name: 'Attend',
     component: () => import('@/views/Attend.vue'),
-    meta: { requiresAuth: true }
+    meta: { requiresAuth: true, permission: 'attendance' }
   },
   {
     path: '/sessions/:id/result',
     name: 'Result',
     component: () => import('@/views/Result.vue'),
-    meta: { requiresAuth: true }
+    meta: { requiresAuth: true, permission: 'viewData' }
   },
   {
     path: '/records',
     name: 'Records',
     component: () => import('@/views/Records.vue'),
-    meta: { requiresAuth: true }
+    meta: { requiresAuth: true, permission: 'viewData' }
   },
   {
     path: '/records/:id',
     name: 'RecordDetail',
     component: () => import('@/views/RecordDetail.vue'),
-    meta: { requiresAuth: true }
+    meta: { requiresAuth: true, permission: 'viewData' }
   },
   {
     path: '/stats/:classId',
     name: 'Stats',
     component: () => import('@/views/Stats.vue'),
-    meta: { requiresAuth: true }
+    meta: { requiresAuth: true, permission: 'viewData' }
   },
   {
     path: '/settings',
@@ -80,6 +80,12 @@ const routes = [
     name: 'Schedules',
     component: () => import('@/views/ScheduleManage.vue'),
     meta: { requiresAuth: true, requiresAdmin: true }
+  },
+  {
+    path: '/no-permission',
+    name: 'NoPermission',
+    component: () => import('@/views/NoPermission.vue'),
+    meta: { requiresAuth: true }
   }
 ]
 
@@ -101,6 +107,8 @@ router.beforeEach((to, from, next) => {
     next('/login')
   } else if (to.meta.requiresAdmin && !authStore.isAdmin) {
     next('/')
+  } else if (to.meta.permission && !authStore.hasPermission(to.meta.permission)) {
+    next('/no-permission')
   } else if (to.path === '/login' && authStore.isLoggedIn) {
     next('/')
   } else {

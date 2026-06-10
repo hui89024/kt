@@ -51,6 +51,12 @@
                 <span v-for="cls in user.classes" :key="cls.id" class="class-chip">{{ cls.name }}</span>
               </div>
               <p v-else class="text-xs text-gray-300 dark:text-slate-600 mt-1.5">未分配班级</p>
+              <!-- 权限标签 -->
+              <div v-if="user.role === 'monitor'" class="flex flex-wrap gap-1.5 mt-1.5">
+                <span class="perm-chip" :class="user.permissions?.attendance ? 'perm-on' : 'perm-off'">点名</span>
+                <span class="perm-chip" :class="user.permissions?.phoneDuty ? 'perm-on' : 'perm-off'">收手机</span>
+                <span class="perm-chip" :class="user.permissions?.viewData ? 'perm-on' : 'perm-off'">查看数据</span>
+              </div>
             </div>
             <!-- 操作 -->
             <div v-if="user.id !== authStore.user?.id" class="flex items-center gap-1">
@@ -126,6 +132,35 @@
             <div v-if="userForm.role === 'monitor'">
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">班委身份名称 <span class="text-gray-400 text-xs">(选填)</span></label>
               <input v-model="userForm.customRoleName" type="text" class="input" placeholder="如：班长、学习委员" />
+            </div>
+            <div v-if="userForm.role === 'monitor'">
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">功能权限</label>
+              <div class="space-y-2.5">
+                <label class="flex items-center gap-3 cursor-pointer">
+                  <input type="checkbox" v-model="userForm.permissions.attendance"
+                    class="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
+                  <div>
+                    <span class="text-sm font-medium text-gray-900 dark:text-white">点名</span>
+                    <p class="text-xs text-gray-400">允许发起点名、记录考勤</p>
+                  </div>
+                </label>
+                <label class="flex items-center gap-3 cursor-pointer">
+                  <input type="checkbox" v-model="userForm.permissions.phoneDuty"
+                    class="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
+                  <div>
+                    <span class="text-sm font-medium text-gray-900 dark:text-white">收手机</span>
+                    <p class="text-xs text-gray-400">允许管理收手机值班轮转</p>
+                  </div>
+                </label>
+                <label class="flex items-center gap-3 cursor-pointer">
+                  <input type="checkbox" v-model="userForm.permissions.viewData"
+                    class="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
+                  <div>
+                    <span class="text-sm font-medium text-gray-900 dark:text-white">查看数据</span>
+                    <p class="text-xs text-gray-400">允许查看考勤记录和统计数据</p>
+                  </div>
+                </label>
+              </div>
             </div>
             <p v-if="userError" class="text-red-500 text-sm">{{ userError }}</p>
             <div class="flex gap-3 pt-2">
@@ -216,7 +251,7 @@ const allClasses = ref([])
 // 用户弹窗
 const showUserModal = ref(false)
 const editingUser = ref(null)
-const userForm = ref({ name: '', username: '', password: '', role: 'monitor', customRoleName: '' })
+const userForm = ref({ name: '', username: '', password: '', role: 'monitor', customRoleName: '', permissions: { attendance: false, phoneDuty: false, viewData: false } })
 const userError = ref('')
 const userSaving = ref(false)
 
@@ -256,14 +291,25 @@ async function loadData() {
 
 function openAddModal() {
   editingUser.value = null
-  userForm.value = { name: '', username: '', password: '', role: 'monitor', customRoleName: '' }
+  userForm.value = { name: '', username: '', password: '', role: 'monitor', customRoleName: '', permissions: { attendance: false, phoneDuty: false, viewData: false } }
   userError.value = ''
   showUserModal.value = true
 }
 
 function openEditModal(user) {
   editingUser.value = user
-  userForm.value = { name: user.name, username: user.username, password: '', role: user.role, customRoleName: user.customRoleName || '' }
+  userForm.value = {
+    name: user.name,
+    username: user.username,
+    password: '',
+    role: user.role,
+    customRoleName: user.customRoleName || '',
+    permissions: {
+      attendance: !!user.permissions?.attendance,
+      phoneDuty: !!user.permissions?.phoneDuty,
+      viewData: !!user.permissions?.viewData
+    }
+  }
   userError.value = ''
   showUserModal.value = true
 }
@@ -272,10 +318,19 @@ async function saveUser() {
   userError.value = ''
   userSaving.value = true
   try {
+    const perms = userForm.value.role === 'monitor' ? userForm.value.permissions : null
     if (editingUser.value) {
-      await authStore.updateUser(editingUser.value.id, userForm.value.name, userForm.value.role, userForm.value.customRoleName, userForm.value.password || null)
+      await authStore.updateUser(editingUser.value.id, userForm.value.name, userForm.value.role, userForm.value.customRoleName, userForm.value.password || null, perms)
     } else {
       await authStore.createUser(userForm.value.username, userForm.value.password, userForm.value.name, userForm.value.role, userForm.value.customRoleName)
+      // 创建后如果需要设置权限，单独更新
+      if (perms) {
+        const users = await authStore.fetchUsers()
+        const newUser = users.find(u => u.username === userForm.value.username)
+        if (newUser) {
+          await authStore.updateUser(newUser.id, newUser.name, newUser.role, newUser.customRoleName, null, perms)
+        }
+      }
     }
     showUserModal.value = false
     loadData()
@@ -397,5 +452,23 @@ onMounted(() => {
 .dark .class-chip {
   background: rgba(99,102,241,0.15);
   color: #818CF8;
+}
+
+/* 权限标签 */
+.perm-chip {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  line-height: 1.6;
+}
+.perm-on {
+  background: rgba(16,185,129,0.1);
+  color: #10B981;
+}
+.perm-off {
+  background: rgba(156,163,175,0.1);
+  color: #9CA3AF;
+  text-decoration: line-through;
 }
 </style>

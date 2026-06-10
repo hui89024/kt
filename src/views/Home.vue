@@ -48,8 +48,12 @@
                 <h3 class="text-base font-semibold text-gray-900 dark:text-white truncate">{{ cls.name }}</h3>
                 <p class="text-xs text-gray-400 mt-0.5">{{ cls.student_count || 0 }} 名学生</p>
               </div>
-              <button @click="router.push(`/classes/${cls.id}/attend`)"
+              <button v-if="authStore.canAttendance" @click="router.push(`/classes/${cls.id}/attend`)"
                 class="attend-btn">
+                点名
+              </button>
+              <button v-else @click="noPermission('点名')"
+                class="attend-btn opacity-50 cursor-not-allowed">
                 点名
               </button>
             </div>
@@ -70,13 +74,21 @@
       </section>
 
       <!-- 收手机值班 -->
-      <section class="mt-8">
+      <section v-if="authStore.canPhoneDuty" class="mt-8">
         <h2 class="text-base font-bold text-gray-900 dark:text-white mb-3">收手机值班</h2>
         <PhoneDuty />
       </section>
 
+      <!-- 收手机无权限提示 -->
+      <section v-else class="mt-8">
+        <h2 class="text-base font-bold text-gray-900 dark:text-white mb-3">收手机值班</h2>
+        <div class="card p-8 text-center">
+          <p class="text-gray-400 text-sm">暂无权访问</p>
+        </div>
+      </section>
+
       <!-- 最近点名 -->
-      <section class="mt-8 pb-6">
+      <section v-if="authStore.canViewData" class="mt-8 pb-6">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-base font-bold text-gray-900 dark:text-white">最近点名</h2>
           <button v-if="recentSessions.length" @click="router.push('/records')"
@@ -114,6 +126,14 @@
               <p class="text-xs text-gray-400">{{ session.present_count }}/{{ session.total_count }}</p>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- 查看数据无权限提示 -->
+      <section v-else class="mt-8 pb-6">
+        <h2 class="text-base font-bold text-gray-900 dark:text-white mb-3">最近点名</h2>
+        <div class="card p-8 text-center">
+          <p class="text-gray-400 text-sm">暂无权访问</p>
         </div>
       </section>
     </main>
@@ -297,6 +317,10 @@ function closeModal() {
   editingClass.value = null
   classForm.value = { name: '', description: '' }
   saveError.value = ''
+}
+
+function noPermission(name) {
+  alert(`暂无权访问${name}功能`)
 }
 
 onMounted(async () => {

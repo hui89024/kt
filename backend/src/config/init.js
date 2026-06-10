@@ -27,6 +27,7 @@ export async function initDatabase() {
       name VARCHAR(50) NOT NULL,
       role ENUM('admin', 'monitor') DEFAULT 'monitor' COMMENT '角色：admin=管理员(教师), monitor=班委',
       custom_role_name VARCHAR(50) DEFAULT NULL COMMENT '自定义角色名称，如：班长、学习委员',
+      permissions JSON DEFAULT NULL COMMENT '权限配置，如：{"attendance":true,"phoneDuty":true,"viewData":true}',
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
     
@@ -136,6 +137,17 @@ export async function initDatabase() {
     if (columns.length === 0) {
       await connection.query("ALTER TABLE teachers ADD COLUMN role ENUM('admin', 'monitor') DEFAULT 'monitor' COMMENT '角色：admin=管理员(教师), monitor=班委'")
       await connection.query("ALTER TABLE teachers ADD COLUMN custom_role_name VARCHAR(50) DEFAULT NULL COMMENT '自定义角色名称'")
+    }
+  } catch (e) {
+    // 列可能已存在
+  }
+
+  // 检查是否需要添加 permissions 列（兼容旧数据库）
+  try {
+    const [columns] = await connection.query("SHOW COLUMNS FROM teachers LIKE 'permissions'")
+    if (columns.length === 0) {
+      await connection.query("ALTER TABLE teachers ADD COLUMN permissions JSON DEFAULT NULL COMMENT '权限配置，如：{\"attendance\":true,\"phoneDuty\":true,\"viewData\":true}'")
+      console.log('📊 teachers 表已添加 permissions 字段')
     }
   } catch (e) {
     // 列可能已存在

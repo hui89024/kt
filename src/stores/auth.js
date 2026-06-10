@@ -10,6 +10,20 @@ export const useAuthStore = defineStore('auth', () => {
   const isAdmin = computed(() => user.value?.role === 'admin')
   const isMonitor = computed(() => user.value?.role === 'monitor')
   
+  // 权限配置（管理员默认全部拥有）
+  const permissions = computed(() => user.value?.permissions || null)
+  
+  // 检查是否有某个权限（管理员始终为 true）
+  function hasPermission(perm) {
+    if (isAdmin.value) return true
+    return !!permissions.value?.[perm]
+  }
+  
+  // 各功能权限
+  const canAttendance = computed(() => hasPermission('attendance'))
+  const canPhoneDuty = computed(() => hasPermission('phoneDuty'))
+  const canViewData = computed(() => hasPermission('viewData'))
+  
   // 获取显示名称
   const displayName = computed(() => {
     if (!user.value) return ''
@@ -70,13 +84,14 @@ export const useAuthStore = defineStore('auth', () => {
     return res.data
   }
 
-  async function createUser(username, password, name, role, customRoleName) {
-    const res = await api.post('/auth/users', { username, password, name, role, customRoleName })
+  async function createUser(username, password, name, role, customRoleName, permissions) {
+    const data = { username, password, name, role, customRoleName, permissions }
+    const res = await api.post('/auth/users', data)
     return res.data
   }
 
-  async function updateUser(id, name, role, customRoleName, password) {
-    const data = { name, role, customRoleName }
+  async function updateUser(id, name, role, customRoleName, password, permissions) {
+    const data = { name, role, customRoleName, permissions }
     if (password) data.password = password
     const res = await api.put(`/auth/users/${id}`, data)
     return res.data
@@ -110,6 +125,11 @@ export const useAuthStore = defineStore('auth', () => {
     isLoggedIn,
     isAdmin,
     isMonitor,
+    permissions,
+    hasPermission,
+    canAttendance,
+    canPhoneDuty,
+    canViewData,
     displayName,
     roleText,
     login,

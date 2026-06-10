@@ -1,11 +1,11 @@
 import express from 'express'
 import pool from '../config/database.js'
-import { authMiddleware } from '../middleware/auth.js'
+import { authMiddleware, permissionMiddleware } from '../middleware/auth.js'
 
 const router = express.Router()
 
-// 班级统计数据
-router.get('/class/:id', authMiddleware, async (req, res) => {
+// 班级统计数据 - 需要 viewData 权限
+router.get('/class/:id', authMiddleware, permissionMiddleware('viewData'), async (req, res) => {
   try {
     const total = await pool.query('SELECT COUNT(*) as count FROM students WHERE class_id = ?', [req.params.id])
     
@@ -32,7 +32,7 @@ router.get('/class/:id', authMiddleware, async (req, res) => {
 })
 
 // 班级出勤率趋势
-router.get('/class/:id/trend', authMiddleware, async (req, res) => {
+router.get('/class/:id/trend', authMiddleware, permissionMiddleware('viewData'), async (req, res) => {
   try {
     const [rows] = await pool.query(`
       SELECT 
@@ -54,7 +54,7 @@ router.get('/class/:id/trend', authMiddleware, async (req, res) => {
 })
 
 // 学生个人出勤统计
-router.get('/student/:id', authMiddleware, async (req, res) => {
+router.get('/student/:id', authMiddleware, permissionMiddleware('viewData'), async (req, res) => {
   try {
     const stats = await pool.query(`
       SELECT 

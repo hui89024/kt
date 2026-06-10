@@ -60,6 +60,14 @@ export const usePhoneDutyStore = defineStore('phoneDuty', () => {
     return data
   }
 
+  // 回退到指定值班人（从该人开始继续轮转）
+  async function rollbackDuty(classId, dutyId) {
+    const { data } = await api.put(`/phone-duty/class/${classId}/rollback`, { dutyId })
+    duties.value = data.duties
+    currentDuty.value = data.currentDuty
+    return data
+  }
+
   // 获取值班历史
   async function fetchHistory(classId, days = 7) {
     const { data } = await api.get(`/phone-duty/class/${classId}/history?days=${days}`)
@@ -84,6 +92,7 @@ export const usePhoneDutyStore = defineStore('phoneDuty', () => {
     initDuty,
     updateDutyStatus,
     resetDuty,
+    rollbackDuty,
     fetchHistory,
     fetchAllHistory
   }

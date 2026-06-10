@@ -289,16 +289,16 @@ async function copyDetail() {
     .filter(r => r.status === 'late')
     .map(r => r.student_name)
 
-  const text = `上课时间：${s.course_time || s.date || '___'}
+  const text = `上课时间：${s.course_time || '___'}
 上课地点：${s.location || '___'}
-专业/课程：${s.subject || '___'}
+专业：${s.subject || '___'}
 班级：${s.class_name || '___'}
 上课教师：${s.teacher_name || '___'}
 应到人数：${s.total_count}
 实到人数：${presentCount.value}
-请假：${leaveList.join('、') || '0'}
-缺席：${absentList.join('、') || '0'}
-迟到：${lateList.join('、') || '0'}`
+请假：${leaveList.join('，') || '0'}
+缺席：${absentList.join('，') || '0'}
+迟到：${lateList.join('，') || '0'}`
 
   try {
     await navigator.clipboard.writeText(text)

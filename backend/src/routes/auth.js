@@ -4,6 +4,15 @@ import jwt from 'jsonwebtoken'
 import pool from '../config/database.js'
 import { authMiddleware } from '../middleware/auth.js'
 
+// 解析 permissions（确保返回对象）
+function parsePermissions(permissions) {
+  if (!permissions) return null
+  if (typeof permissions === 'string') {
+    try { return JSON.parse(permissions) } catch { return null }
+  }
+  return permissions
+}
+
 const router = express.Router()
 
 // 注册（已关闭公开注册，仅管理员可在设置页添加用户）
@@ -35,8 +44,9 @@ router.post('/login', async (req, res) => {
     }
 
     // 生成 Token
+    const perms = parsePermissions(user.permissions)
     const token = jwt.sign(
-      { userId: user.id, teacherId: user.id, role: user.role },
+      { userId: user.id, teacherId: user.id, role: user.role, permissions: perms },
       process.env.JWT_SECRET,
       { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
     )
@@ -48,7 +58,8 @@ router.post('/login', async (req, res) => {
         username: user.username, 
         name: user.name,
         role: user.role,
-        customRoleName: user.custom_role_name
+        customRoleName: user.custom_role_name,
+        permissions: perms
       }
     })
   } catch (error) {
@@ -61,7 +72,7 @@ router.post('/login', async (req, res) => {
 router.get('/me', authMiddleware, async (req, res) => {
   try {
     const [users] = await pool.query(
-      'SELECT id, username, name, role, custom_role_name, created_at FROM teachers WHERE id = ?',
+      'SELECT id, username, name, role, custom_role_name, permissions, created_at FROM teachers WHERE id = ?',
       [req.teacherId]
     )
     
@@ -70,12 +81,14 @@ router.get('/me', authMiddleware, async (req, res) => {
     }
 
     const user = users[0]
+    const perms = parsePermissions(user.permissions)
     res.json({
       id: user.id,
       username: user.username,
       name: user.name,
       role: user.role,
       customRoleName: user.custom_role_name,
+      permissions: perms,
       created_at: user.created_at
     })
   } catch (error) {
@@ -99,7 +112,7 @@ router.put('/profile', authMiddleware, async (req, res) => {
     )
 
     const [users] = await pool.query(
-      'SELECT id, username, name, role, custom_role_name, created_at FROM teachers WHERE id = ?',
+      'SELECT id, username, name, role, custom_role_name, permissions, created_at FROM teachers WHERE id = ?',
       [req.teacherId]
     )
 
@@ -110,6 +123,7 @@ router.put('/profile', authMiddleware, async (req, res) => {
       name: user.name,
       role: user.role,
       customRoleName: user.custom_role_name,
+      permissions: parsePermissions(user.permissions),
       created_at: user.created_at
     })
   } catch (error) {
@@ -161,7 +175,7 @@ router.get('/users', authMiddleware, async (req, res) => {
     }
 
     const [users] = await pool.query(
-      'SELECT id, username, name, role, custom_role_name, created_at FROM teachers ORDER BY created_at DESC'
+      'SELECT id, username, name, role, custom_role_name, permissions, created_at FROM teachers ORDER BY created_at DESC'
     )
 
     // 获取每个用户关联的班级
@@ -181,6 +195,7 @@ router.get('/users', authMiddleware, async (req, res) => {
       name: u.name,
       role: u.role,
       customRoleName: u.custom_role_name,
+      permissions: parsePermissions(u.permissions),
       created_at: u.created_at,
       classes: classMap[u.id] || []
     })))
@@ -198,7 +213,7 @@ router.post('/users', authMiddleware, async (req, res) => {
       return res.status(403).json({ error: '仅管理员可访问' })
     }
 
-    const { username, password, name, role = 'monitor', customRoleName } = req.body
+    const { username, password, name, role = 'monitor', customRoleName, permissions } = req.body
 
     if (!username || !password || !name) {
       return res.status(400).json({ error: '请填写所有必填字段' })
@@ -218,9 +233,10 @@ router.post('/users', authMiddleware, async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10)
 
     // 创建用户
+    const permsJson = permissions ? JSON.stringify(permissions) : null
     const [result] = await pool.query(
-      'INSERT INTO teachers (username, password, name, role, custom_role_name) VALUES (?, ?, ?, ?, ?)',
-      [username, hashedPassword, name, role, customRoleName || null]
+      'INSERT INTO teachers (username, password, name, role, custom_role_name, permissions) VALUES (?, ?, ?, ?, ?, ?)',
+      [username, hashedPassword, name, role, customRoleName || null, permsJson]
     )
 
     res.status(201).json({
@@ -228,7 +244,8 @@ router.post('/users', authMiddleware, async (req, res) => {
       username,
       name,
       role,
-      customRoleName: customRoleName || null
+      customRoleName: customRoleName || null,
+      permissions: permissions || null
     })
   } catch (error) {
     console.error('创建用户错误:', error)
@@ -245,7 +262,7 @@ router.put('/users/:id', authMiddleware, async (req, res) => {
     }
 
     const { id } = req.params
-    const { name, role, customRoleName, password } = req.body
+    const { name, role, customRoleName, password, permissions } = req.body
 
     // 不允许修改自己
     if (parseInt(id) === req.teacherId) {
@@ -253,8 +270,9 @@ router.put('/users/:id', authMiddleware, async (req, res) => {
     }
 
     // 构建更新语句
-    let query = 'UPDATE teachers SET name = ?, role = ?, custom_role_name = ?'
-    let params = [name, role, customRoleName || null]
+    const permsJson = permissions ? JSON.stringify(permissions) : null
+    let query = 'UPDATE teachers SET name = ?, role = ?, custom_role_name = ?, permissions = ?'
+    let params = [name, role, customRoleName || null, permsJson]
 
     // 如果提供了新密码
     if (password) {
@@ -272,7 +290,7 @@ router.put('/users/:id', authMiddleware, async (req, res) => {
     await pool.query(query, params)
 
     const [users] = await pool.query(
-      'SELECT id, username, name, role, custom_role_name, created_at FROM teachers WHERE id = ?',
+      'SELECT id, username, name, role, custom_role_name, permissions, created_at FROM teachers WHERE id = ?',
       [id]
     )
 
@@ -287,6 +305,7 @@ router.put('/users/:id', authMiddleware, async (req, res) => {
       name: user.name,
       role: user.role,
       customRoleName: user.custom_role_name,
+      permissions: parsePermissions(user.permissions),
       created_at: user.created_at
     })
   } catch (error) {

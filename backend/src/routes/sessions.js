@@ -1,11 +1,11 @@
 import express from 'express'
 import pool from '../config/database.js'
-import { authMiddleware } from '../middleware/auth.js'
+import { authMiddleware, permissionMiddleware } from '../middleware/auth.js'
 
 const router = express.Router()
 
-// 创建点名场次 - 所有认证用户可创建
-router.post('/', authMiddleware, async (req, res) => {
+// 创建点名场次 - 需要 attendance 权限
+router.post('/', authMiddleware, permissionMiddleware('attendance'), async (req, res) => {
   try {
     const { class_id, title = '', date, location, subject, course_time, teacher_name } = req.body
     
@@ -31,8 +31,8 @@ router.post('/', authMiddleware, async (req, res) => {
   }
 })
 
-// 获取历史记录列表 - 所有记录可见
-router.get('/', authMiddleware, async (req, res) => {
+// 获取历史记录列表 - 需要 viewData 权限
+router.get('/', authMiddleware, permissionMiddleware('viewData'), async (req, res) => {
   try {
     const { class_id } = req.query
     
@@ -59,8 +59,8 @@ router.get('/', authMiddleware, async (req, res) => {
   }
 })
 
-// 获取场次详情
-router.get('/:id', authMiddleware, async (req, res) => {
+// 获取场次详情 - 需要 viewData 权限
+router.get('/:id', authMiddleware, permissionMiddleware('viewData'), async (req, res) => {
   try {
     const [sessions] = await pool.query(`
       SELECT s.*, c.name as class_name, t.name as recorder_name
@@ -140,8 +140,8 @@ router.delete('/:id', authMiddleware, async (req, res) => {
   }
 })
 
-// 提交出勤记录 - 所有认证用户可提交
-router.post('/:id/records', authMiddleware, async (req, res) => {
+// 提交出勤记录 - 需要 attendance 权限
+router.post('/:id/records', authMiddleware, permissionMiddleware('attendance'), async (req, res) => {
   try {
     const { records } = req.body
     
@@ -179,8 +179,8 @@ router.post('/:id/records', authMiddleware, async (req, res) => {
   }
 })
 
-// 获取场次出勤明细
-router.get('/:id/records', authMiddleware, async (req, res) => {
+// 获取场次出勤明细 - 需要 viewData 权限
+router.get('/:id/records', authMiddleware, permissionMiddleware('viewData'), async (req, res) => {
   try {
     const [records] = await pool.query(`
       SELECT r.*, s.name as student_name, s.student_no 

@@ -418,9 +418,9 @@ async function copyAttendance() {
     .filter(s => records.value[s.id]?.status === 'late')
     .map(s => s.name)
 
-  const cnAbsentList = absentList.join('、') || '0'
-  const cnLeaveList = leaveList.join('、') || '0'
-  const cnLateList = lateList.join('、') || '0'
+  const cnAbsentList = absentList.join('，') || '0'
+  const cnLeaveList = leaveList.join('，') || '0'
+  const cnLateList = lateList.join('，') || '0'
 
   const text = `上课时间：${courseTime.value || '___'}
 上课地点：${location.value || '___'}
@@ -498,7 +498,14 @@ onMounted(async () => {
         teacherName.value = match.teacher_name || authStore.user?.name || ''
         matchType.value = match.match_type || ''
         selectedScheduleId.value = match.schedule_id || null
+      } else {
+        // 未匹配到课表，使用当前日期作为默认上课时间
+        const now = new Date()
+        courseTime.value = `${now.getMonth() + 1}月${now.getDate()}日`
       }
+    } else {
+      const now = new Date()
+      courseTime.value = `${now.getMonth() + 1}月${now.getDate()}日`
     }
   } catch (e) {
     console.error('加载失败:', e)
